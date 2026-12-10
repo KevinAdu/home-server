@@ -19,9 +19,7 @@ services:
       - "127.0.0.1:$BAZARR_PORT:6767"
     volumes:
       - $DOCKERDIR/appdata/bazarr:/config
-      - $SONARR_DIR:/data/media
-      # - $MEDIADIR2:/data/media2
-      # - $MEDIADIR3:/data/media3
+      - ${DATA_ROOT:-/mnt/elements/data}/media:/data/media # same paths as Sonarr/Radarr
     environment:
       TZ: $TZ
       PUID: $PUID

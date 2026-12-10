@@ -26,8 +26,7 @@ services:
      TZ: $TZ
     volumes:
       - $DOCKERDIR/appdata/jellyfin:/config
-      - $SONARR_DIR:/data/media
-      # - $MEDIADIR3:/data/media3
+      - ${DATA_ROOT:-/mnt/elements/data}/media:/data/media
       - /dev/shm:/data/transcode # Offload transcoding to RAM if you have enough RAM
     labels:
       - "traefik.enable=true"

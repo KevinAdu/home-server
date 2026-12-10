@@ -19,9 +19,7 @@ services:
       - "127.0.0.1:$SONARR_PORT:8989"
     volumes:
       - $DOCKERDIR/appdata/sonarr:/config
-      - $SONARR_DIR:/data/media
-      # - $MEDIADIR3:/data/media3
-      - $DOWNLOADSDIR:/data/downloads 
+      - ${DATA_ROOT:-/mnt/elements/data}:/data # one mount for media + downloads so hardlinks work (TRaSH layout)
       - "/etc/localtime:/etc/localtime:ro"
     environment:
       TZ: $TZ

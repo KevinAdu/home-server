@@ -30,7 +30,7 @@ services:
       - "traefik.http.routers.prowlarr-rtr.entrypoints=websecure-internal,websecure-external"
       - "traefik.http.routers.prowlarr-rtr.rule=Host(`prowlarr.$DOMAINNAME_1`)"
       # Middlewares
-      - "traefik.http.routers.prowlarr-rtr.middlewares=chain-basic-auth@file"
+      - "traefik.http.routers.prowlarr-rtr.middlewares=chain-no-auth@file"
       # HTTP Services
       - "traefik.http.routers.prowlarr-rtr.service=prowlarr-svc"
       - "traefik.http.services.prowlarr-svc.loadbalancer.server.port=9696"

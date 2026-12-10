@@ -30,7 +30,7 @@ services:
       - "traefik.http.routers.dockge-rtr.entrypoints=websecure-internal,websecure-external"
       - "traefik.http.routers.dockge-rtr.rule=Host(`dockge.$DOMAINNAME_1`)"
       # Middlewares
-      - "traefik.http.routers.dockge-rtr.middlewares=chain-basic-auth@file"
+      - "traefik.http.routers.dockge-rtr.middlewares=chain-no-auth@file"
       # HTTP Services
       - "traefik.http.routers.dockge-rtr.service=dockge-svc"
       - "traefik.http.services.dockge-svc.loadbalancer.server.port=5001"

@@ -31,7 +31,7 @@ services:
       - "traefik.http.routers.radarr-rtr.entrypoints=websecure-internal,websecure-external"
       - "traefik.http.routers.radarr-rtr.rule=Host(`radarr.$DOMAINNAME_1`)"
       # Middlewares
-      - "traefik.http.routers.radarr-rtr.middlewares=chain-basic-auth@file"
+      - "traefik.http.routers.radarr-rtr.middlewares=chain-no-auth@file"
       # HTTP Services
       - "traefik.http.routers.radarr-rtr.service=radarr-svc"
       - "traefik.http.services.radarr-svc.loadbalancer.server.port=7878"

@@ -16,4 +16,3 @@ appdata/*
 !appdata/traefik3/
 appdata/traefik3/*
 !appdata/traefik3/rules/
-!appdata/iptv-relay/

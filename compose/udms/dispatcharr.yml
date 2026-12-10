@@ -1,0 +1,39 @@
+services:
+  # Dispatcharr - IPTV stream/EPG manager and stream proxy for Jellyfin Live TV
+  dispatcharr:
+    image: ghcr.io/dispatcharr/dispatcharr:0.34.1
+    container_name: dispatcharr
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: local # compressed, rotated container logs
+      options:
+        max-size: 10m
+        max-file: "3"
+    profiles: ["media", "all"]
+    networks:
+      - default
+      - t3_proxy
+    ports:
+      - "127.0.0.1:9191:9191"
+    volumes:
+      - $DOCKERDIR/appdata/dispatcharr:/data
+    environment:
+      TZ: $TZ
+      PUID: $PUID
+      PGID: $PGID
+      DISPATCHARR_ENV: aio
+      REDIS_HOST: localhost
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      DISPATCHARR_LOG_LEVEL: info
+    labels:
+      - "traefik.enable=true"
+      # HTTP Routers
+      - "traefik.http.routers.dispatcharr-rtr.entrypoints=websecure-internal,websecure-external"
+      - "traefik.http.routers.dispatcharr-rtr.rule=Host(`dispatcharr.$DOMAINNAME_1`)"
+      # Middlewares (Dispatcharr has its own login)
+      - "traefik.http.routers.dispatcharr-rtr.middlewares=chain-no-auth@file"
+      # HTTP Services
+      - "traefik.http.routers.dispatcharr-rtr.service=dispatcharr-svc"
+      - "traefik.http.services.dispatcharr-svc.loadbalancer.server.port=9191"

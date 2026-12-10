@@ -32,7 +32,7 @@ include:
   - compose/$HOSTNAME/dozzle.yml
   - compose/$HOSTNAME/homepage.yml
   - compose/$HOSTNAME/jellyfin.yml
-  - compose/$HOSTNAME/iptv-relay.yml
+  - compose/$HOSTNAME/dispatcharr.yml
   - compose/$HOSTNAME/copyparty.yml
   - compose/$HOSTNAME/filebrowser.yml
   - compose/$HOSTNAME/radarr.yml

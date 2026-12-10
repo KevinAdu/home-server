@@ -9,8 +9,13 @@ services:
       - LOG_HTML=${LOG_HTML:-false}
       - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
       - TZ=Asia/Tokyo
-    ports:
-      - "127.0.0.1:8191:8191" # Prowlarr uses http://flaresolverr:8191 internally
+    # Browse through the VPN: Cloudflare hard-blocks the home IP on some sites (e.g. 1337x)
+    # but only challenges the VPN IP, which FlareSolverr can solve.
+    # Reach it at http://gluetun:8191 (Prowlarr indexer proxy); port is published on gluetun.
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
     volumes:
       - /var/lib/flaresolver:/config
     restart: unless-stopped

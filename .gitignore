@@ -3,3 +3,16 @@
 secrets/
 *.db
 *.log
+.aider*
+
+# Runtime data, logs and backups (large; may contain tokens/keys)
+backups/
+logs/
+.git.broken/
+*.bak-*
+
+# App data, except Traefik rules (plain config, no secrets)
+appdata/*
+!appdata/traefik3/
+appdata/traefik3/*
+!appdata/traefik3/rules/

@@ -42,6 +42,9 @@ class H(BaseHTTPRequestHandler):
         url = chs[int(m[1])][1]
         cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-user_agent", UA,
                "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
+               # Ad-inserted (SSAI) streams use extensionless "beacon" segment URLs, which
+               # ffmpeg's HLS demuxer rejects by default.
+               "-extension_picky", "0", "-allowed_extensions", "ALL",
                "-i", url, "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
                "-f", "mpegts", "pipe:1"]
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE)

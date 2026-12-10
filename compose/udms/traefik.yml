@@ -6,6 +6,11 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+    logging:
+      driver: local # compressed, rotated container logs
+      options:
+        max-size: 10m
+        max-file: "3"
     profiles: ["core", "all"]
     depends_on:
       - socket-proxy
@@ -36,9 +41,12 @@ services:
       - --entrypoints.websecure-internal.forwardedHeaders.trustedIPs=$CLOUDFLARE_IPS,$LOCAL_IPS
       - --log=true
       - --log.filePath=/logs/traefik.log
-      - --log.level=DEBUG # (Default: error) DEBUG, INFO, WARN, ERROR, FATAL, PANIC
+      - --log.level=INFO # (Default: error) DEBUG, INFO, WARN, ERROR, FATAL, PANIC
+      - --log.maxSize=10 # MB; Traefik rotates its own log
+      - --log.maxBackups=3
+      - --log.compress=true
       - --accessLog=true
-      - --accessLog.filePath=/logs/access.log
+      - --accessLog.filePath=/logs/access.log # rotated by scripts/logrotate-traefik.conf (cron)
       - --accessLog.bufferingSize=100 # Configuring a buffer of 100 lines
       - --accessLog.filters.statusCodes=204-299,400-499,500-599
       - --providers.docker=true

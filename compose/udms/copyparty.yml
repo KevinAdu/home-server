@@ -5,6 +5,11 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+    logging:
+      driver: local # compressed, rotated container logs
+      options:
+        max-size: 10m
+        max-file: "3"
     profiles: ["apps", "all"]
     networks:
       - default

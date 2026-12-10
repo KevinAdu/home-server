@@ -1,0 +1,19 @@
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: "service:gluetun"
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    # ports:
+    #   - "$QBITTORRENT_PORT:8080" # Explosed via gluetun
+    volumes:
+      - $DOCKERDIR/appdata/qbittorrent:/config
+      - $DATADIR/downloads:/data/downloads # Ensure that the downloads folder is set to /data/downloads in qBittorrent
+    environment:
+      TZ: $TZ
+      PUID: $PUID
+      PGID: $PGID
+      UMASK_SET: 002
+      PORT_FORWARDED: /tmp/gluetun/forwarded_port

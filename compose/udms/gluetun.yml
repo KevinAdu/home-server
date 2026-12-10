@@ -1,0 +1,50 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3
+    container_name: gluetun
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    networks:
+      - default
+      - t3_proxy
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    ports:
+      - "$QBITTORRENT_PORT:8080" # Exposing qBittorrent through Docker Host LAN IP
+    volumes:
+      - $DOCKERDIR/appdata/gluetun:/gluetun
+    environment:
+      TZ: $TZ
+      PUID: $PUID
+      PGID: $PGID
+      # Wireguard
+      VPN_SERVICE_PROVIDER: protonvpn
+      VPN_TYPE: wireguard
+      WIREGUARD_PUBLIC_KEY: Ax1/ZU94QiEthOT99R65suPaczvKMvvEdISUA/CO0W4=
+      WIREGUARD_ENDPOINT_IP: 185.159.156.181
+      WIREGUARD_PRIVATE_KEY: $PROTON_WG_PRIVATE_KEY
+      WIREGUARD_ADDRESSES: 10.2.0.2/32
+      PORT_FORWARD_ONLY: on
+      VPN_PORT_FORWARDING: on
+      VPN_PORT_FORWARDING_PROVIDER: protonvpn
+      VPN_PORT_FORWARDING_STATUS_FILE: /tmp/gluetun/forwarded_port
+      # # OpenVPN
+      # VPN_SERVICE_PROVIDER: nordvpn
+      # VPN_TYPE: openvpn
+      # OPENVPN_USER: $NORDVPN_USERNAME
+      # OPENVPN_PASSWORD: $NORDVPN_PASSWORD 
+      VPN_PORT_FORWARDING_UP_COMMAND: /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8081/api/v2/app/setPreferences 2>&1'
+      VPN_PORT_FORWARDING_DOWN_COMMAND: /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo"}" http://127.0.0.1:8081/api/v2/app/setPreferences 2>&1'
+    labels:
+      - "traefik.enable=true"
+        ## HTTP Routers
+      - "traefik.http.routers.gluetun-qbittorrent-rtr.entrypoints=websecure-internal,websecure-external"
+      - "traefik.http.routers.gluetun-qbittorrent-rtr.rule=Host(`qbit.$DOMAINNAME_1`)" # qBittorrent
+      ## Middlewares
+      - "traefik.http.routers.gluetun-qbittorrent-rtr.middlewares=chain-no-auth@file" # qBittorrent
+      ## HTTP Services
+      - "traefik.http.routers.gluetun-qbittorrent-rtr.service=gluetun-svc" # qBittorrent
+      - "traefik.http.services.gluetun-svc.loadbalancer.server.port=8080" # qBittorrenit

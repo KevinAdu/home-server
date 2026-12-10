@@ -1,0 +1,42 @@
+services:
+  copyparty:
+    image: copyparty/ac:latest
+    container_name: copyparty
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    profiles: ["apps", "all"]
+    networks:
+      - default
+      - t3_proxy
+    volumes:
+      - $DOCKERDIR/appdata/copyparty:/cfg:z
+      - $COPYPARTY_DIR:/w:z
+    ports:
+      - 3923:3923
+    environment:
+      TZ: $TZ
+      PUID: $PUID
+      PGID: $PGID
+      LD_PRELOAD: /usr/lib/libmimalloc-secure.so.NOPE
+      # enable mimalloc by replacing "NOPE" with "2" for a nice speed-boost (will use twice as much ram)
+
+      PYTHONUNBUFFERED: 1
+      # ensures log-messages are not delayed (but can reduce speed a tiny bit)
+    stop_grace_period: 15s 
+    labels:
+      - "traefik.enable=true"
+      # HTTP Routers
+      - "traefik.http.routers.copyparty-rtr.entrypoints=websecure-internal,websecure-external"
+      - "traefik.http.routers.copyparty-rtr.rule=Host(`copyparty.$DOMAINNAME_1`)"
+      # Middlewares
+      - "traefik.http.routers.copyparty-rtr.middlewares=chain-no-auth@file"
+      # HTTP Services
+      - "traefik.http.routers.copyparty-rtr.service=copyparty-svc"
+      - "traefik.http.services.copyparty-svc.loadbalancer.server.port=3923"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q 127.0.0.1:3923/?reset=/._"]
+      interval: 1m
+      timeout: 2s
+      retries: 5
+      start_period: 15s 

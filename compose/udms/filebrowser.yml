@@ -1,0 +1,33 @@
+services:
+  # File Browser - Explorer
+  filebrowser:
+    image: filebrowser/filebrowser:s6
+    container_name: filebrowser
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    profiles: ["apps", "all"]
+    networks:
+      - default
+      - t3_proxy
+    volumes:
+      - $DOCKERDIR/appdata/filebrowser:/database
+      - $DOCKERDIR/appdata/filebrowser:/config
+      - $FILEBROWSERDIR:/data/home
+    ports:
+      - "$FILEBROWSER_PORT:80"
+    environment:
+      TZ: $TZ
+      PUID: $PUID
+      PGID: $PGID
+    labels:
+      - "traefik.enable=true"
+      # HTTP Routers
+      - "traefik.http.routers.filebrowser-rtr.entrypoints=websecure-internal,websecure-external"
+      - "traefik.http.routers.filebrowser-rtr.rule=Host(`filebrowser.$DOMAINNAME_1`)"
+      # Middlewares
+      - "traefik.http.routers.filebrowser-rtr.middlewares=chain-no-auth@file"
+      # HTTP Services
+      - "traefik.http.routers.filebrowser-rtr.service=filebrowser-svc"
+      - "traefik.http.services.filebrowser-svc.loadbalancer.server.port=8095"
+

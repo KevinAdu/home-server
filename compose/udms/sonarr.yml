@@ -11,7 +11,7 @@ services:
       - default
       - t3_proxy
     ports:
-      - "$SONARR_PORT:8989"
+      - "127.0.0.1:$SONARR_PORT:8989"
     volumes:
       - $DOCKERDIR/appdata/sonarr:/config
       - $SONARR_DIR:/data/media
@@ -28,7 +28,7 @@ services:
       - "traefik.http.routers.sonarr-rtr.entrypoints=websecure-internal,websecure-external"
       - "traefik.http.routers.sonarr-rtr.rule=Host(`sonarr.$DOMAINNAME_1`)"
       # Middlewares
-      - "traefik.http.routers.sonarr-rtr.middlewares=chain-no-auth@file"
+      - "traefik.http.routers.sonarr-rtr.middlewares=chain-basic-auth@file"
       # HTTP Services
       - "traefik.http.routers.sonarr-rtr.service=sonarr-svc"
       - "traefik.http.services.sonarr-svc.loadbalancer.server.port=8989"

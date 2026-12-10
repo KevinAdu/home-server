@@ -11,7 +11,7 @@ services:
       - default
       - t3_proxy
     ports:
-      - "$BAZARR_PORT:6767"
+      - "127.0.0.1:$BAZARR_PORT:6767"
     volumes:
       - $DOCKERDIR/appdata/bazarr:/config
       - $SONARR_DIR:/data/media
@@ -27,7 +27,7 @@ services:
       - "traefik.http.routers.bazarr-rtr.entrypoints=websecure-internal,websecure-external"
       - "traefik.http.routers.bazarr-rtr.rule=Host(`bazarr.$DOMAINNAME_1`)"
       # Middlewares
-      - "traefik.http.routers.bazarr-rtr.middlewares=chain-no-auth@file"
+      - "traefik.http.routers.bazarr-rtr.middlewares=chain-basic-auth@file"
       # HTTP Services
       - "traefik.http.routers.bazarr-rtr.service=bazarr-svc"
       - "traefik.http.services.bazarr-svc.loadbalancer.server.port=6767"

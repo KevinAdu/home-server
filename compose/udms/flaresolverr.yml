@@ -10,17 +10,7 @@ services:
       - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
       - TZ=Asia/Tokyo
     ports:
-      - "${PORT:-8191}:8191"
+      - "127.0.0.1:8191:8191" # Prowlarr uses http://flaresolverr:8191 internally
     volumes:
       - /var/lib/flaresolver:/config
     restart: unless-stopped
-    labels:
-      - "traefik.enable=true"
-      # HTTP Routers
-      - "traefik.http.routers.flaresolverr-rtr.entrypoints=websecure-internal,websecure-external"
-      - "traefik.http.routers.flaresolverr-rtr.rule=Host(`flaresolverr.$DOMAINNAME_1`)"
-      # Middlewares
-      - "traefik.http.routers.flaresolverr-rtr.middlewares=chain-no-auth@file"
-      # HTTP Services
-      - "traefik.http.routers.flaresolverr-rtr.service=flaresolverr-svc"
-      - "traefik.http.services.flaresolverr-svc.loadbalancer.server.port=8191"

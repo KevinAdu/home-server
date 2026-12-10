@@ -10,7 +10,7 @@ services:
     networks:
       socket_proxy:
         ipv4_address: 192.168.91.254 # You can specify a static IP
-    privileged: true # true for VM. false for unprivileged LXC container on Proxmox.
+    privileged: false # not needed on bare-metal Ubuntu (no SELinux)
     ports:
       - "127.0.0.1:2375:2375" # Do not expose this to the internet with port forwarding
     volumes:
@@ -28,7 +28,7 @@ services:
       # Security critical
       - AUTH=0
       - SECRETS=0
-      - POST=1 # Watchtower
+      - POST=1 # Portainer needs this to start/stop/edit containers. Set 0 to make Portainer read-only
       # Not always needed
       - BUILD=0
       - COMMIT=0
@@ -41,9 +41,9 @@ services:
       - NETWORKS=1 # Portainer
       - NODES=0
       - PLUGINS=0
-      - SERVICES=1 # Portainer
+      - SERVICES=0 # Swarm only
       - SESSION=0
       - SWARM=0
       - SYSTEM=0
-      - TASKS=1 # Portainer
+      - TASKS=0 # Swarm only
       - VOLUMES=1 # Portainer

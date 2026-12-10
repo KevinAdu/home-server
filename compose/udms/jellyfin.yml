@@ -18,6 +18,8 @@ services:
     user: $PUID:$PGID
     devices:
       - /dev/dri:/dev/dri # for hardware transcoding
+    group_add:
+      - "${RENDER_GID:-992}" # host 'render' group, needed to use /dev/dri/renderD128
     ports:
       - "$JELLYFIN_PORT:8096"
       # - "8920:8920" # Emby also uses same port if running both

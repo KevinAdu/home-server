@@ -5,7 +5,7 @@
 - Copies each programme's non-standard <image> into a standard <icon src>,
   so Jellyfin shows programme thumbnails (it only reads <icon>).
 - Adds hourly placeholder programmes, using the channel logo as the thumbnail,
-  for channels that have no listings upstream.
+  for channels with no useful listings upstream.
 
 Writes appdata/dispatcharr/epgs/japan-free.xml; Dispatcharr re-imports it
 automatically when it changes. Run from the user crontab every 6 hours.
@@ -21,8 +21,11 @@ UPSTREAM = "https://animenosekai.github.io/japanterebi-xmltv/guide.xml"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "appdata", "dispatcharr", "epgs", "japan-free.xml")
 LOGOS = "https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number"
 
-# Channels with no upstream listings: id -> (name, logo, category)
+# Channels given hourly placeholder listings (replacing any upstream ones):
+# id -> (name, logo, category). NTVNEWS24.jp is upstream only as generic 8-hour
+# "日テレNEWS24" blocks, mostly without images.
 PLACEHOLDERS = {
+    "NTVNEWS24.jp": ("日テレNEWS", f"{LOGOS}/104_ntvnews.png", "ニュース／報道"),
     "rch_45": ("ウェザーニュースLiVE", f"{LOGOS}/106_whethernews.png", "天気 / Weather"),
     "rch_108": ("FNNプライムオンライン", f"{LOGOS}/105_fnn.png", "ニュース／報道"),
     "rch_115": ("MBSニュース", f"{LOGOS}/106_mbs.png", "ニュース／報道"),
@@ -41,6 +44,9 @@ def main():
             if img is not None and (img.text or "").strip():
                 ET.SubElement(prog, "icon", src=img.text.strip())
                 added_icons += 1
+
+    for prog in [p for p in root.findall("programme") if p.get("channel") in PLACEHOLDERS]:
+        root.remove(prog)
 
     existing = {c.get("id") for c in root.iter("channel")}
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)

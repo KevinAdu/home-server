@@ -4,6 +4,8 @@
 - Starts from the japanterebi XMLTV guide.
 - Copies each programme's non-standard <image> into a standard <icon src>,
   so Jellyfin shows programme thumbnails (it only reads <icon>).
+- Merges selected channels from other XMLTV guides (e.g. Bloomberg from the
+  epgshare01 UK guide).
 - Adds hourly placeholder programmes, using the channel logo as the thumbnail,
   for channels with no useful listings upstream.
 
@@ -12,6 +14,7 @@ automatically when it changes. Run from the user crontab every 6 hours.
 """
 import os
 import sys
+import gzip
 import tempfile
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -22,20 +25,67 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "appdata", 
 LOGOS = "https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number"
 
 # Channels given hourly placeholder listings (replacing any upstream ones):
-# id -> (name, logo, category). NTVNEWS24.jp is upstream only as generic 8-hour
-# "日テレNEWS24" blocks, mostly without images.
+# id -> (name, logo, category, lang). NTVNEWS24.jp is upstream only as generic
+# 8-hour "日テレNEWS24" blocks, mostly without images.
 PLACEHOLDERS = {
-    "NTVNEWS24.jp": ("日テレNEWS", f"{LOGOS}/104_ntvnews.png", "ニュース／報道"),
-    "rch_45": ("ウェザーニュースLiVE", f"{LOGOS}/106_whethernews.png", "天気 / Weather"),
-    "rch_108": ("FNNプライムオンライン", f"{LOGOS}/105_fnn.png", "ニュース／報道"),
-    "rch_115": ("MBSニュース", f"{LOGOS}/106_mbs.png", "ニュース／報道"),
+    "NTVNEWS24.jp": ("日テレNEWS", f"{LOGOS}/104_ntvnews.png", "ニュース／報道", "ja"),
+    "rch_45": ("ウェザーニュースLiVE", f"{LOGOS}/106_whethernews.png", "天気 / Weather", "ja"),
+    "rch_108": ("FNNプライムオンライン", f"{LOGOS}/105_fnn.png", "ニュース／報道", "ja"),
+    "rch_115": ("MBSニュース", f"{LOGOS}/106_mbs.png", "ニュース／報道", "ja"),
+    "DWEnglish.de": ("DW English", "https://i.imgur.com/A1xzjOI.png", "News", "en"),
+    "ReutersTV.us": ("Reuters", "https://i.imgur.com/6eQ2nCJ.png", "News", "en"),
 }
+
+# Channels copied from other guides: (guide url, channel id there, our id, name, logo).
+# If the guide can't be fetched, the channel gets placeholders instead.
+MERGE = [
+    ("https://epgshare01.online/epgshare01/epg_ripper_UK1.xml.gz", "Bloomberg.HD.uk",
+     "BloombergTVEurope.uk", "Bloomberg TV", "https://i.imgur.com/OuogLHx.png"),
+]
 DAYS = 7
 
 
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    data = urllib.request.urlopen(req, timeout=120).read()
+    return ET.fromstring(gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data)
+
+
+def merge(root, placeholders):
+    """Copy MERGE channels' programmes into root; failed ones fall back to placeholders."""
+    guides = {}
+    merged = []
+    for url, src_id, cid, name, logo in MERGE:
+        try:
+            if url not in guides:
+                guides[url] = fetch(url)
+            progs = [p for p in guides[url].findall("programme") if p.get("channel") == src_id]
+            if not progs:
+                raise ValueError("no programmes")
+        except Exception as e:
+            print(f"merge {cid} from {url} failed ({e}); using placeholders", file=sys.stderr)
+            placeholders[cid] = (name, logo, "News", "en")
+            continue
+        for p in [p for p in root.findall("programme") if p.get("channel") == cid]:
+            root.remove(p)
+        ch = next((c for c in root.findall("channel") if c.get("id") == cid), None)
+        if ch is None:
+            ch = ET.Element("channel", id=cid)
+            ET.SubElement(ch, "display-name").text = name
+            ET.SubElement(ch, "icon", src=logo)
+            root.insert(len(root.findall("channel")), ch)
+        for p in progs:
+            p.set("channel", cid)
+            if p.find("icon") is None:
+                ET.SubElement(p, "icon", src=logo)
+            root.append(p)
+        merged.append(f"{cid}:{len(progs)}")
+    return merged
+
+
 def main():
-    req = urllib.request.Request(UPSTREAM, headers={"User-Agent": "Mozilla/5.0"})
-    root = ET.fromstring(urllib.request.urlopen(req, timeout=120).read())
+    root = fetch(UPSTREAM)
+    placeholders = dict(PLACEHOLDERS)
 
     added_icons = 0
     for prog in root.iter("programme"):
@@ -45,14 +95,16 @@ def main():
                 ET.SubElement(prog, "icon", src=img.text.strip())
                 added_icons += 1
 
-    for prog in [p for p in root.findall("programme") if p.get("channel") in PLACEHOLDERS]:
+    merged = merge(root, placeholders)
+
+    for prog in [p for p in root.findall("programme") if p.get("channel") in placeholders]:
         root.remove(prog)
 
     existing = {c.get("id") for c in root.iter("channel")}
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     # Channels must precede programmes in XMLTV
     insert_at = len(root.findall("channel"))
-    for cid, (name, logo, category) in PLACEHOLDERS.items():
+    for cid, (name, logo, category, lang) in placeholders.items():
         if cid not in existing:
             ch = ET.Element("channel", id=cid)
             ET.SubElement(ch, "display-name").text = name
@@ -64,9 +116,9 @@ def main():
             p = ET.SubElement(root, "programme", channel=cid,
                               start=start.strftime("%Y%m%d%H%M%S +0000"),
                               stop=stop.strftime("%Y%m%d%H%M%S +0000"))
-            ET.SubElement(p, "title", lang="ja").text = name
-            ET.SubElement(p, "desc", lang="ja").text = f"{name}（ライブ配信）"
-            ET.SubElement(p, "category", lang="ja").text = category
+            ET.SubElement(p, "title", lang=lang).text = name
+            ET.SubElement(p, "desc", lang=lang).text = f"{name}（ライブ配信）" if lang == "ja" else f"{name} (live)"
+            ET.SubElement(p, "category", lang=lang).text = category
             ET.SubElement(p, "icon", src=logo)
 
     data = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8")
@@ -76,7 +128,7 @@ def main():
         f.write(data)
     os.chmod(tmp, 0o644)
     os.replace(tmp, out)  # atomic, so Dispatcharr never reads a half-written file
-    print(f"wrote {out}: {added_icons} programme icons added, {len(PLACEHOLDERS)} placeholder channels")
+    print(f"wrote {out}: {added_icons} programme icons added, {len(placeholders)} placeholder channels, merged {', '.join(merged) or 'none'}")
 
 
 if __name__ == "__main__":

@@ -30,7 +30,8 @@ services:
       VPN_SERVICE_PROVIDER: protonvpn
       VPN_TYPE: wireguard
       # Let gluetun pick a current port-forwarding server instead of a hardcoded IP
-      # Optionally narrow it down, e.g. SERVER_COUNTRIES: Japan
+      # Korea: close to home (low latency) and not blocked by indexers that refuse UK IPs (e.g. EZTV)
+      SERVER_COUNTRIES: Korea
       UPDATER_PERIOD: 24h # keep the server list fresh
       # HTTP proxy so Prowlarr can send selected indexers (tag "vpn") out via the VPN
       HTTPPROXY: "on"
